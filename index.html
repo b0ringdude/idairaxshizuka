@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Islas Canarias</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ocean-deep:   #041e3a;
+      --ocean-mid:    #073b6f;
+      --ocean-light:  #0e6eb8;
+      --ocean-surf:   #1a9ad6;
+      --ocean-foam:   #b8dff5;
+      --gold:         #f0c040;
+      --sand:         #e8c98a;
+      --lava:         #c84b1a;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      font-family: 'Crimson Pro', Georgia, serif;
+      background: var(--ocean-deep);
+      overflow: hidden;
+    }
+
+    /* ── OCEAN BACKGROUND ───────────────────────────── */
+    #ocean {
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 120% 60% at 30% 70%, #0a4a8a 0%, transparent 70%),
+        radial-gradient(ellipse 80% 50% at 80% 30%, #0c5ea0 0%, transparent 60%),
+        radial-gradient(ellipse 100% 80% at 50% 100%, #020f1f 0%, transparent 50%),
+        linear-gradient(175deg, #041e3a 0%, #063260 30%, #0a5490 55%, #0e6eb8 75%, #0a4a7f 90%, #031526 100%);
+      overflow: hidden;
+    }
+
+    /* animated wave ripples */
+    .ripple {
+      position: absolute; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.06);
+      animation: rippleOut 12s ease-in-out infinite;
+    }
+    .ripple:nth-child(1){ width:600px;height:300px;left:10%;top:20%;animation-delay:0s; }
+    .ripple:nth-child(2){ width:900px;height:400px;left:25%;top:40%;animation-delay:3s; }
+    .ripple:nth-child(3){ width:500px;height:200px;left:55%;top:10%;animation-delay:6s; }
+    .ripple:nth-child(4){ width:700px;height:280px;left:40%;top:60%;animation-delay:9s; }
+    @keyframes rippleOut {
+      0%,100%{ opacity:0; transform:scale(0.8); }
+      50%{ opacity:1; transform:scale(1.1); }
+    }
+
+    /* light shimmer lines */
+    .shimmer {
+      position:absolute; width:100%; height:1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 40%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.08) 60%, transparent 100%);
+      animation: shimmerMove 8s linear infinite;
+    }
+    .shimmer:nth-child(5) { top:18%; animation-duration:9s; }
+    .shimmer:nth-child(6) { top:37%; animation-duration:11s; animation-delay:2s; }
+    .shimmer:nth-child(7) { top:55%; animation-duration:7s;  animation-delay:4s; }
+    .shimmer:nth-child(8) { top:72%; animation-duration:13s; animation-delay:1s; }
+    @keyframes shimmerMove {
+      0%  { transform:translateX(-100%) skewX(-20deg); }
+      100%{ transform:translateX(200%)  skewX(-20deg); }
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    #header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      padding: 20px 40px;
+      display: flex; justify-content: space-between; align-items: baseline;
+      background: linear-gradient(to bottom, rgba(2,10,22,0.7) 0%, transparent 100%);
+    }
+    #header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(18px, 3vw, 28px);
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--gold);
+      text-transform: uppercase;
+      text-shadow: 0 0 30px rgba(240,192,64,0.4);
+    }
+    #header p {
+      font-size: 13px; letter-spacing: 3px;
+      color: rgba(255,255,255,0.4);
+      font-style: italic;
+    }
+
+    /* ── ISLAND MAP CONTAINER ───────────────────────── */
+    #map {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #map-inner {
+      position: relative;
+      width: min(900px, 95vw);
+      height: min(520px, 85vh);
+    }
+
+    /* ── ISLAND BASE ────────────────────────────────── */
+    .island {
+      position: absolute;
+      cursor: pointer;
+      transition: filter 0.2s ease;
+      transform-origin: center bottom;
+    }
+    .island svg { display: block; overflow: visible; }
+    .island:hover { filter: brightness(1.25) drop-shadow(0 0 12px rgba(255,220,100,0.5)); }
+    .island:hover .isl-shape { animation: quake 0.25s ease-in-out infinite; }
+    @keyframes quake {
+      0%,100%{ transform: translate(0,0) rotate(0deg); }
+      15%    { transform: translate(-2px,1px) rotate(-1.5deg); }
+      35%    { transform: translate(2px,-1px) rotate(1.5deg); }
+      55%    { transform: translate(-1px,2px) rotate(-0.8deg); }
+      75%    { transform: translate(1.5px,-1.5px) rotate(1deg); }
+    }
+    .island-label {
+      text-align: center; font-family: 'Crimson Pro', serif;
+      font-size: 10px; letter-spacing: 2px;
+      color: rgba(255,255,255,0.55);
+      margin-top: 3px; white-space: nowrap;
+      transition: color 0.2s, letter-spacing 0.2s;
+      pointer-events: none;
+    }
+    .island:hover .island-label {
+      color: var(--gold); letter-spacing: 3px;
+    }
+
+    /* Island SVG shapes - each unique */
+    .isl-tenerife    { fill: #3d7a30; }
+    .isl-grancanaria { fill: #4a8a3a; }
+    .isl-lanzarote   { fill: #9e6b2e; }
+    .isl-fuerte      { fill: #b8834a; }
+    .isl-lapalma     { fill: #2e6a28; }
+    .isl-gomera      { fill: #3a7232; }
+    .isl-hierro      { fill: #305e28; }
+    .isl-graciosa    { fill: #9e6b2e; }
+
+    /* Snow cap on Teide */
+    .teide-snow { fill: #f0f0f0; }
+
+    /* ── MODAL ──────────────────────────────────────── */
+    #overlay {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(2,8,18,0.82);
+      backdrop-filter: blur(6px);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #overlay.open { opacity: 1; pointer-events: all; }
+
+    #modal {
+      position: relative;
+      width: min(520px, 94vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(145deg, #071c34 0%, #0c2e52 60%, #0a2540 100%);
+      border: 1px solid rgba(100,180,255,0.2);
+      border-radius: 20px;
+      padding: 30px 28px 28px;
+      box-shadow: 0 0 60px rgba(0,80,160,0.4), inset 0 0 80px rgba(10,60,120,0.2);
+      transform: scale(0.92) translateY(16px);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    #overlay.open #modal { transform: scale(1) translateY(0); }
+
+    /* scrollbar */
+    #modal::-webkit-scrollbar { width: 4px; }
+    #modal::-webkit-scrollbar-track { background: transparent; }
+    #modal::-webkit-scrollbar-thumb { background: rgba(100,180,255,0.3); border-radius: 2px; }
+
+    #modal-close {
+      position: absolute; top: 14px; right: 16px;
+      background: none; border: none; cursor: pointer;
+      font-size: 20px; color: rgba(255,255,255,0.4);
+      line-height: 1; transition: color 0.2s, transform 0.2s;
+    }
+    #modal-close:hover { color: #fff; transform: rotate(90deg); }
+
+    #modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 6vw, 42px);
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 20px;
+      line-height: 1;
+      letter-spacing: 3px;
+    }
+
+    /* title colors per island */
+    .title-tenerife     { color: #ffd700; text-shadow: 0 0 30px rgba(255,215,0,0.5); }
+    .title-grancanaria  { color: #ff9eb5; text-shadow: 0 0 30px rgba(255,100,150,0.4); }
+    .title-lanzarote    { color: #ff8c42; text-shadow: 0 0 30px rgba(255,140,66,0.5); }
+    .title-fuerteventura{ color: #7ecfe3; text-shadow: 0 0 30px rgba(126,207,227,0.5); }
+    .title-lapalma      { color: #90ee90; text-shadow: 0 0 20px rgba(144,238,144,0.4); }
+    .title-gomera       { color: #dda0dd; text-shadow: 0 0 20px rgba(221,160,221,0.4); }
+    .title-hierro       { color: #f0e68c; text-shadow: 0 0 20px rgba(240,230,140,0.4); }
+
+    /* image grid */
+    .img-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .img-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px 6px 10px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 6px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .img-card:hover {
+      background: rgba(255,255,255,0.11);
+      border-color: rgba(255,255,255,0.2);
+    }
+    .img-card .emoji { font-size: 38px; line-height: 1; }
+    .img-card .caption {
+      font-size: 10px; letter-spacing: 0.5px;
+      color: rgba(200,225,255,0.65);
+      text-align: center; line-height: 1.3;
+    }
+
+    /* accident card */
+    .accident-card {
+      background: rgba(180,30,30,0.12);
+      border: 1px solid rgba(220,80,80,0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      display: flex; gap: 12px; align-items: center;
+    }
+    .accident-card .big-emoji { font-size: 44px; flex-shrink:0; }
+    .accident-card .accident-text h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 13px; color: #ff8080; letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+    .accident-card .accident-text p {
+      font-size: 12px; color: rgba(255,200,200,0.7);
+      line-height: 1.5;
+    }
+
+    /* gay pride flag strip */
+    .pride-flag {
+      height: 8px; border-radius: 4px; overflow: hidden;
+      display: flex; margin: 8px 0 4px;
+    }
+    .pride-flag span { flex: 1; }
+
+    /* description text */
+    .modal-desc {
+      font-size: 15px; color: rgba(190,220,255,0.85);
+      line-height: 1.75; font-style: italic;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 14px; margin-top: 4px;
+    }
+
+    /* hint */
+    #hint {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; letter-spacing: 3px; color: rgba(255,255,255,0.28);
+      font-style: italic; pointer-events: none; z-index: 5;
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:0.28} 50%{opacity:0.55} }
+  </style>
+</head>
+<body>
+
+<!-- OCEAN -->
+<div id="ocean">
+  <div class="ripple"></div>
+  <div class="ripple"></div>
+  <div class="ripple"></div>
+  <div class="ripple"></div>
+  <div class="shimmer"></div>
+  <div class="shimmer"></div>
+  <div class="shimmer"></div>
+  <div class="shimmer"></div>
+</div>
+
+<!-- HEADER -->
+<div id="header">
+  <h1>Islas Canarias</h1>
+  <p>Archipiélago del Atlántico</p>
+</div>
+
+<!-- MAP -->
+<div id="map">
+  <div id="map-inner">
+
+    <!-- EL HIERRO -->
+    <div class="island" style="left:3%;top:62%;" onclick="openModal('hierro')">
+      <svg width="46" height="42" viewBox="0 0 46 42">
+        <g class="isl-shape">
+          <path class="isl-hierro" d="M6,32 C4,24 6,14 12,8 C17,3 26,4 32,10 C38,16 40,26 38,34 C35,40 26,42 16,40 C10,38 7,36 6,32Z"/>
+          <path fill="rgba(80,140,60,0.5)" d="M12,22 C14,16 20,12 26,16 C30,20 30,28 26,32 C20,34 12,30 12,22Z"/>
+        </g>
+      </svg>
+      <div class="island-label">EL HIERRO</div>
+    </div>
+
+    <!-- LA GOMERA -->
+    <div class="island" style="left:14%;top:50%;" onclick="openModal('gomera')">
+      <svg width="52" height="50" viewBox="0 0 52 50">
+        <g class="isl-shape">
+          <path class="isl-gomera" d="M8,38 C5,28 8,16 16,8 C22,2 32,4 38,12 C44,20 44,34 38,42 C32,48 12,46 8,38Z"/>
+          <path fill="rgba(70,130,55,0.4)" d="M16,24 C18,16 26,12 32,18 C36,24 34,34 28,36 C20,38 14,32 16,24Z"/>
+        </g>
+      </svg>
+      <div class="island-label">LA GOMERA</div>
+    </div>
+
+    <!-- LA PALMA -->
+    <div class="island" style="left:6%;top:22%;" onclick="openModal('lapalma')">
+      <svg width="52" height="76" viewBox="0 0 52 76">
+        <g class="isl-shape">
+          <path class="isl-lapalma" d="M10,66 C7,55 8,40 12,26 C16,14 22,4 28,4 C34,6 38,18 42,34 C46,48 44,62 40,70 C34,76 14,74 10,66Z"/>
+          <path fill="rgba(60,120,50,0.4)" d="M18,40 C20,28 28,20 34,28 C38,36 36,52 28,54 C20,56 16,48 18,40Z"/>
+        </g>
+      </svg>
+      <div class="island-label">LA PALMA</div>
+    </div>
+
+    <!-- TENERIFE -->
+    <div class="island" style="left:22%;top:26%;" onclick="openModal('tenerife')">
+      <svg width="130" height="96" viewBox="0 0 130 96">
+        <g class="isl-shape">
+          <!-- main body -->
+          <path class="isl-tenerife" d="M10,78 C5,66 8,50 16,38 C20,28 26,16 36,10 C44,4 54,8 58,18 C66,12 78,16 86,28 C94,22 106,30 112,44 C120,56 116,72 106,80 C88,90 28,90 10,78Z"/>
+          <!-- inner highlands -->
+          <path fill="rgba(60,110,45,0.5)" d="M36,54 C38,40 50,30 60,36 C68,30 78,38 80,52 C82,64 72,72 58,72 C44,72 34,66 36,54Z"/>
+          <!-- Teide volcano -->
+          <path fill="#5a6e3a" d="M52,36 C54,28 58,18 62,10 C66,18 70,28 72,36 C66,40 58,40 52,36Z"/>
+          <path class="teide-snow" d="M58,12 C60,8 62,10 64,12 C62,16 60,16 58,12Z"/>
+        </g>
+      </svg>
+      <div class="island-label">TENERIFE</div>
+    </div>
+
+    <!-- LA GRACIOSA (pequeña, no clickable) -->
+    <div class="island" style="left:65%;top:8%;cursor:default;">
+      <svg width="30" height="22" viewBox="0 0 30 22">
+        <g class="isl-shape">
+          <ellipse class="isl-graciosa" cx="15" cy="11" rx="13" ry="9"/>
+        </g>
+      </svg>
+      <div class="island-label" style="font-size:8px;letter-spacing:1px;">GRACIOSA</div>
+    </div>
+
+    <!-- LANZAROTE -->
+    <div class="island" style="left:58%;top:14%;" onclick="openModal('lanzarote')">
+      <svg width="96" height="60" viewBox="0 0 96 60">
+        <g class="isl-shape">
+          <path class="isl-lanzarote" d="M6,44 C8,32 14,18 24,10 C34,4 52,6 66,14 C78,20 88,32 90,44 C88,54 76,58 58,58 C36,58 10,56 6,44Z"/>
+          <!-- volcanic craters -->
+          <ellipse fill="#c84b1a" opacity="0.7" cx="28" cy="28" rx="8" ry="6"/>
+          <ellipse fill="#b03a14" opacity="0.6" cx="44" cy="20" rx="6" ry="5"/>
+          <ellipse fill="#c84b1a" opacity="0.5" cx="62" cy="32" rx="7" ry="5"/>
+          <!-- lava texture -->
+          <path fill="rgba(180,60,20,0.3)" d="M20,38 C22,30 30,24 38,28 C44,24 54,28 58,36 C54,44 36,46 20,38Z"/>
+        </g>
+      </svg>
+      <div class="island-label">LANZAROTE</div>
+    </div>
+
+    <!-- GRAN CANARIA -->
+    <div class="island" style="left:38%;top:38%;" onclick="openModal('grancanaria')">
+      <svg width="88" height="86" viewBox="0 0 88 86">
+        <g class="isl-shape">
+          <path class="isl-grancanaria" d="M6,44 C6,22 22,4 44,4 C66,4 82,22 82,44 C82,66 66,82 44,82 C22,82 6,66 6,44Z"/>
+          <!-- inner terrain -->
+          <path fill="rgba(80,150,60,0.4)" d="M16,44 C16,28 28,16 44,16 C60,16 72,28 72,44 C72,60 60,72 44,72 C28,72 16,60 16,44Z"/>
+          <!-- central peak -->
+          <path fill="rgba(90,160,70,0.3)" d="M30,44 C32,34 38,26 44,28 C50,26 56,34 58,44 C56,54 50,60 44,60 C38,60 30,54 30,44Z"/>
+        </g>
+      </svg>
+      <div class="island-label">GRAN CANARIA</div>
+    </div>
+
+    <!-- FUERTEVENTURA -->
+    <div class="island" style="left:52%;top:30%;" onclick="openModal('fuerteventura')">
+      <svg width="64" height="110" viewBox="0 0 64 110">
+        <g class="isl-shape">
+          <path class="isl-fuerte" d="M8,94 C5,80 6,62 10,46 C14,30 20,14 28,6 C34,2 40,6 46,18 C52,32 56,52 56,70 C56,86 52,100 46,106 C38,112 12,104 8,94Z"/>
+          <!-- dune texture -->
+          <path fill="rgba(220,190,120,0.3)" d="M14,60 C16,48 22,38 30,40 C38,38 44,50 44,62 C44,74 36,82 28,80 C18,78 12,70 14,60Z"/>
+          <path fill="rgba(210,175,100,0.2)" d="M18,80 C20,70 28,62 34,66 C40,70 40,82 34,86 C26,88 16,86 18,80Z"/>
+        </g>
+      </svg>
+      <div class="island-label">FUERTEVENTURA</div>
+    </div>
+
+  </div><!-- /map-inner -->
+</div><!-- /map -->
+
+<!-- HINT -->
+<div id="hint">pasa el ratón · haz click para explorar</div>
+
+<!-- MODAL OVERLAY -->
+<div id="overlay" onclick="handleOverlayClick(event)">
+  <div id="modal">
+    <button id="modal-close" onclick="closeModal()">✕</button>
+    <div id="modal-title"></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+  const islands = {
+    tenerife: {
+      title: 'TeNeRifE',
+      titleClass: 'title-tenerife',
+      body: `
+        <div class="img-grid">
+          <div class="img-card">
+            <span class="emoji">🌋</span>
+            <span class="caption">El Teide<br>3.715 m</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🌭</span>
+            <span class="caption">Fuet<br>canario</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">✈️</span>
+            <span class="caption">Aeropuerto<br>Los Rodeos</span>
+          </div>
+        </div>
+        <div class="accident-card">
+          <div class="big-emoji">💥</div>
+          <div class="accident-text">
+            <h3>27 DE MARZO DE 1977</h3>
+            <p>Los Rodeos, Tenerife. Colisión entre dos Boeing 747 en la pista. <strong style="color:#ff8080">583 víctimas.</strong> El mayor accidente de la historia de la aviación civil.</p>
+          </div>
+        </div>
+        <p class="modal-desc">La isla más grande del archipiélago. El Teide, volcán sagrado para los guanches, vigila desde su nieve permanente. Su fuet es leyenda, sus carreteras de montaña, vértigo puro.</p>
+      `
+    },
+    grancanaria: {
+      title: 'GrAn cAnARiAsS',
+      titleClass: 'title-grancanaria',
+      body: `
+        <div class="pride-flag">
+          <span style="background:#e40303"></span>
+          <span style="background:#ff8c00"></span>
+          <span style="background:#ffed00"></span>
+          <span style="background:#008026"></span>
+          <span style="background:#004dff"></span>
+          <span style="background:#750787"></span>
+        </div>
+        <div class="img-grid">
+          <div class="img-card">
+            <span class="emoji">🏳️‍🌈</span>
+            <span class="caption">Orgullo<br>Gay</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🇲🇦</span>
+            <span class="caption">Influencia<br>marroquí</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🍷</span>
+            <span class="caption">Sangría<br>bien fría</span>
+          </div>
+        </div>
+        <p class="modal-desc">La isla continente. Diversa, redonda y vibrante. Las Palmas huele a salitre, a tajine y a protector solar. Punto de encuentro entre tres continentes, con el orgullo bien puesto.</p>
+      `
+    },
+    lanzarote: {
+      title: 'LANZAROTE',
+      titleClass: 'title-lanzarote',
+      body: `
+        <div class="img-grid">
+          <div class="img-card">
+            <span class="emoji">🌋</span>
+            <span class="caption">Timanfaya<br>Parque</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🏜️</span>
+            <span class="caption">Paisaje<br>volcánico</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🌡️</span>
+            <span class="caption">300°C<br>bajo tierra</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🔥</span>
+            <span class="caption">Calor<br>infernal</span>
+          </div>
+        </div>
+        <p class="modal-desc">Marte en la Tierra. Cráteres rojizos, lava negra y un calor que brota del suelo. En Timanfaya vierten agua en un agujero y en segundos sale vapor a 200°C. Inhóspita. Hipnótica.</p>
+      `
+    },
+    fuerteventura: {
+      title: 'FUERTEVENTURA',
+      titleClass: 'title-fuerteventura',
+      body: `
+        <div class="img-grid">
+          <div class="img-card">
+            <span class="emoji">🏄</span>
+            <span class="caption">Surf<br>world class</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🌊</span>
+            <span class="caption">Olas del<br>Atlántico</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🏜️</span>
+            <span class="caption">Dunas de<br>Corralejo</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">💨</span>
+            <span class="caption">Viento<br>constante</span>
+          </div>
+        </div>
+        <p class="modal-desc">La isla del viento. Donde el Sáhara se funde con el Atlántico. Olas perfectas para el surf, dunas blancas que parecen otro planeta, y un horizonte que invita a no volver.</p>
+      `
+    },
+    lapalma: {
+      title: 'LA PALMA',
+      titleClass: 'title-lapalma',
+      body: `
+        <div class="img-grid">
+          <div class="img-card">
+            <span class="emoji">🔭</span>
+            <span class="caption">Observatorio<br>Roque</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🌿</span>
+            <span class="caption">La Isla<br>Bonita</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🌋</span>
+            <span class="caption">Cumbre Vieja<br>2021</span>
+          </div>
+        </div>
+        <p class="modal-desc">La Isla Bonita. Los cielos más despejados de Europa para mirar las estrellas. En 2021, la Cumbre Vieja entró en erupción durante 85 días, cambiando para siempre su costa occidental.</p>
+      `
+    },
+    gomera: {
+      title: 'LA GOMERA',
+      titleClass: 'title-gomera',
+      body: `
+        <div class="img-grid">
+          <div class="img-card">
+            <span class="emoji">🗣️</span>
+            <span class="caption">El Silbo<br>Gomero</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🌿</span>
+            <span class="caption">Garajonay<br>UNESCO</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">⛵</span>
+            <span class="caption">Colón<br>partió aquí</span>
+          </div>
+        </div>
+        <p class="modal-desc">Isla de misterio y laurisilva. El Silbo, lenguaje silbado para comunicarse entre barrancos, es Patrimonio Inmaterial de la Humanidad. Colón hizo aquí su última escala antes de América.</p>
+      `
+    },
+    hierro: {
+      title: 'EL HIERRO',
+      titleClass: 'title-hierro',
+      body: `
+        <div class="img-grid">
+          <div class="img-card">
+            <span class="emoji">⚡</span>
+            <span class="caption">100%<br>Renovable</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🤿</span>
+            <span class="caption">Mar de<br>las Calmas</span>
+          </div>
+          <div class="img-card">
+            <span class="emoji">🦎</span>
+            <span class="caption">Lagarto<br>Gigante</span>
+          </div>
+        </div>
+        <p class="modal-desc">La isla del fin del mundo conocido. Primera isla del mundo en funcionar 100% con energías renovables. Sus aguas, el Mar de las Calmas, son un santuario de buceo único en el planeta.</p>
+      `
+    }
+  };
+
+  function openModal(id) {
+    const d = islands[id];
+    if (!d) return;
+    document.getElementById('modal-title').textContent = d.title;
+    document.getElementById('modal-title').className = 'modal-title ' + d.titleClass;
+    document.getElementById('modal-body').innerHTML = d.body;
+    document.getElementById('overlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('open');
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('overlay')) closeModal();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+</script>
+</body>
+</html>
